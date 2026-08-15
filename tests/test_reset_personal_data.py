@@ -33,11 +33,10 @@ class ResetPersonalDataContract(unittest.TestCase):
         (self.root / "CLAUDE.md").write_text("personal profile", encoding="utf-8")
         portal = self.root / ".agents" / "skills" / "example-search"
         portal.mkdir(parents=True)
-        (portal / "SKILL.md").write_text(
-            "---\nname: example-search\n"
-            "enabled: true  # opt in during /setup before /scrape may contact this service\n"
-            "---\n",
-            encoding="utf-8",
+        (portal / "SKILL.md").write_bytes(
+            b"---\r\nname: example-search\r\n"
+            b"enabled: true  # opt in during /setup before /scrape may contact this service\r\n"
+            b"---\r\n"
         )
 
     def tearDown(self):
