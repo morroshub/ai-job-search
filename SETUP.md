@@ -2,6 +2,27 @@
 
 Step-by-step instructions for getting the AI Job Search framework running.
 
+## Alquimia CLI / Hermes Agent bootstrap
+
+For the Alquimia community tool, clone the public fork and run the Bun bootstrap:
+
+```bash
+git clone https://github.com/morroshub/ai-job-search.git ai-job-search
+bun ai-job-search/tools/bootstrap.ts
+cd ai-job-search
+hermes
+```
+
+Then run `/job-search setup` inside Hermes Agent. Use
+`bun tools/bootstrap.ts --check --json` for a read-only prerequisite report.
+
+The bootstrap discovers portal CLIs from their checked-in `package.json` files
+and installs only those dependencies. It does not populate profile files. Keep
+approved reusable application answers in
+`documents/private/application-profile.md`; the whole `documents/private/`
+directory is ignored by Git. Claude Code remains fully supported by the setup
+path documented below.
+
 ## 1. Prerequisites
 
 ### Claude Code
