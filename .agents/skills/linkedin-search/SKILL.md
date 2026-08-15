@@ -11,7 +11,7 @@ description: >
   positions open, remote jobs, "are there any X jobs in <place>", look up this
   job posting.
 context: fork
-enabled: true  # set to false to keep this portal installed but have /scrape skip it
+enabled: false  # requires explicit opt-in and Terms acknowledgement during /setup
 allowed-tools: Bash(bun run .agents/skills/linkedin-search/cli/src/cli.ts *)
 ---
 
@@ -30,7 +30,8 @@ forker in any market out of the box.
 
 This uses LinkedIn's public job pages; automated access is against LinkedIn's Terms of
 Service, so **keep volume low and don't use it commercially or for bulk data collection.**
-Run it on your own responsibility.
+Run it on your own responsibility. Keep this skill disabled until the user gives explicit
+consent and acknowledges those Terms; general portal consent is not sufficient.
 
 ## When to use this skill
 

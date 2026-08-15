@@ -1,224 +1,152 @@
-# /reset - Reset Candidate Profile Data
+# /reset - Preview and purge personal data
 
-You are resetting parts of the job search framework back to a blank state so the user can start fresh with `/setup`.
+Reset personal data without removing the reusable framework. This command is
+destructive: never change anything before an exact preview and explicit `RESET`.
 
-**This command is destructive.** Nothing is deleted until the user explicitly confirms. Follow these steps exactly in order.
+## Step 0: Select a scope
 
----
+Accept exactly one scope from `$ARGUMENTS`, or ask the user to choose:
 
-## Step 0: Parse Scope from Arguments
+- `profile` — clear personal facts and preferences embedded in tracked profile templates.
+- `documents` — delete user-provided source and archive documents.
+- `generated` — delete generated CVs, cover letters, reports, and learning plans.
+- `state` — delete scraper, tracker, salary, Gmail, and Notion state.
+- `all` — the union of all four scopes.
 
-Check `$ARGUMENTS` for a scope keyword:
+Reject unknown scopes. Do not interpret `all` as permission to remove framework
+code, stock examples, fonts, or instructions.
 
-- `profile` — clears candidate profile data from skill files only
-- `documents` — deletes user-provided files from the `documents/` folder only
-- `all` — both of the above
+## Step 1: Resolve and preview exact targets
 
-If `$ARGUMENTS` is empty or does not contain a recognized scope keyword, ask:
+Run the portable planner from the repository root:
 
-> **What would you like to reset?**
->
-> - **`profile`** — Clears candidate data from the skill files (profile, behavioral, STAR examples, profile statements). The framework structure and writing rules are preserved. Use this to re-run `/setup` from scratch.
->
-> - **`documents`** — Deletes all files you've placed in the `documents/` folder (CV PDFs, LinkedIn export, diplomas, references, past applications). The folder structure and `README.md` are preserved.
->
-> - **`all`** — Both of the above.
->
-> Reply with `profile`, `documents`, or `all`.
-
-Wait for the user's response before continuing.
-
----
-
-## Step 1: Show Exactly What Will Be Cleared
-
-Before doing anything, show the user precisely what will be wiped.
-
-### If scope includes `profile`:
-
-Read the current state of these files and report whether each has content or is already empty:
-
-- `.claude/skills/job-application-assistant/01-candidate-profile.md`
-- `.claude/skills/job-application-assistant/02-behavioral-profile.md`
-- `.claude/skills/job-application-assistant/05-cv-templates.md` *(profile statements section only — framework structure is preserved)*
-- `.claude/skills/job-application-assistant/07-interview-prep.md` *(STAR examples and STAR candidates sections only — framework structure is preserved)*
-
-Present as:
-
-```
-## Profile reset will clear:
-
-- 01-candidate-profile.md — [has content / already empty]
-  Full file will be replaced with a blank template.
-
-- 02-behavioral-profile.md — [has content / already empty]
-  Full file will be replaced with a blank template.
-
-- 05-cv-templates.md — [has profile statements / already blank]
-  Profile statement templates will be cleared. LaTeX structure and tailoring guidelines are preserved.
-
-- 07-interview-prep.md — [has STAR examples / already blank]
-  STAR examples and any STAR candidate stubs will be cleared. Framework, tough questions, and roleplay guidelines are preserved.
-
-The following files are NOT touched (they contain framework rules, not candidate data):
-  - 03-writing-style.md
-  - 04-job-evaluation.md
-  - 06-cover-letter-templates.md
+```text
+python tools/reset_personal_data.py --scope <scope> --preview --json
 ```
 
-### If scope includes `documents`:
+If `python` is unavailable, try `python3` or `py`. If none can run the helper,
+stop without changing anything. Do not improvise deletion or profile edits.
+The helper rejects symlinks, junctions, traversal, and paths outside the repository.
+Show every operation from its JSON output and retain the exact `plan_id`.
 
-Use Glob to list all files present in `documents/cv/`, `documents/linkedin/`, `documents/diplomas/`, `documents/references/`, and `documents/applications/`. Present as:
+### `profile`
 
-```
-## Documents reset will delete:
+Preview the personalized portions of:
 
-documents/cv/
-  - [filename] or "(empty)"
+- `CLAUDE.md` — identity, contact details, career facts, goals, and preferences.
+- `.claude/skills/job-application-assistant/01-candidate-profile.md` — full file.
+- `.claude/skills/job-application-assistant/02-behavioral-profile.md` — full file.
+- `.claude/skills/job-application-assistant/03-writing-style.md` — full file.
+- `.claude/skills/job-application-assistant/04-job-evaluation.md` — personalized
+  match areas, goals, location/salary filters, and calibration only; preserve methodology.
+- `.claude/skills/job-application-assistant/05-cv-templates.md` — personalized
+  profile statements only; preserve template rules.
+- `.claude/skills/job-application-assistant/06-cover-letter-templates.md` — full file.
+- `.claude/skills/job-application-assistant/07-interview-prep.md` — STAR examples
+  and candidate-specific answers only; preserve interview methodology.
+- `.claude/skills/job-scraper/search-queries.md` — personal role, skill, company,
+  and location queries.
+- `cv/main_example.tex` — personal identity, contact, education, and experience;
+  preserve the stock LaTeX structure.
+- Any shipped portal `SKILL.md` whose `enabled:` value was personalized.
 
-documents/linkedin/
-  - [filename] or "(empty)"
+The helper restores these files from exact generic snapshots in
+`tools/reset_templates/profile/` and changes every shipped portal to
+`enabled: false`. Snapshot drift is tested in CI; do not edit snapshots during setup.
 
-documents/diplomas/
-  - [filename] or "(empty)"
+### `documents`
 
-documents/references/
-  - [filename] or "(empty)"
+Preview every user file below these roots:
 
-documents/applications/
-  - [subfolder/filename] or "(empty)"
+- `documents/cv/`
+- `documents/linkedin/`
+- `documents/diplomas/`
+- `documents/references/`
+- `documents/private/`
+- `documents/applications/`
+- `documents/postings/`
+- `documents/interview/`
 
-documents/README.md — NOT deleted (instructions file)
-```
+Preserve the exact tracked framework markers: `documents/README.md` and the
+checked-in `.gitkeep` files directly under the documented source roots. A user
+file named `README.md`, `README.txt`, or `.gitkeep` anywhere else is reset.
+Preserve the directory structure itself.
 
-If all document subfolders are already empty, state "All document subfolders are already empty — nothing to delete." and skip the confirmation step for this scope.
+### `generated`
 
----
+Preview generated artifacts in:
 
-## Step 2: Require Explicit Confirmation
+- `cv/` — generated `main_*` source/PDF/log files, preserving `main_example.tex`
+  after its profile reset and preserving stock assets.
+- `cover_letters/` — generated `cover_*` source/PDF/log files, preserving
+  `cover_example.tex`, `cover.cls`, and `OpenFonts/`.
+- `reports/`
+- `upskill/`
+- Generated inbox/dashboard HTML files documented by `/inbox` or `/html-report`.
 
-Present the confirmation prompt:
+This scope is deliberately confined to the repository root. `/inbox` and
+`/html-report` may write to a custom path, but the framework does not track or
+retain that external path. Outputs written elsewhere (for example, a desktop
+report) are outside `/reset`; the preview emits this warning and the user must
+remove those files separately. Never broaden the helper to scan or delete
+arbitrary locations outside the repository.
 
-> **This cannot be undone.**
->
-> Type **`RESET`** (all caps) to confirm, or anything else to cancel.
+### `state`
 
-Wait for the user's response.
+Preview all existing state at both canonical and supported legacy locations:
 
-- If the user types exactly `RESET`: proceed to Step 3.
-- If the user types anything else: abort and tell them "Reset cancelled. Nothing was changed."
+- `job_search_tracker.csv`
+- `salary_data.json`
+- `job_scraper/seen_jobs.json`
+- `job_scraper/notion_sync.json`
+- legacy nested `**/job_scraper/seen_jobs.json` and
+  `**/job_scraper/notion_sync.json`
+- `gmail_sync/`
+- any documented local Notion sync state
 
----
+Preserve only exact tracked framework placeholders; README-named state files are
+user data and are reset.
 
-## Step 3: Execute the Reset
+If no target exists, report that the scope is already clean and stop without a
+confirmation prompt.
 
-### Profile reset
+## Step 2: Require exact confirmation
 
-**For `01-candidate-profile.md`**, replace the file content with:
+After the complete preview, ask:
 
-```markdown
-# Candidate Profile
+> This cannot be undone. Type `RESET` (all caps) to perform exactly the listed
+> operations under plan `[plan_id]`, or anything else to cancel.
 
-<!-- Run /setup to populate this file -->
+Continue only when the response is exactly `RESET`. Any other response means:
+"Reset cancelled. Nothing was changed."
 
-## Identity
+## Step 3: Execute portably
 
-## Education
+Run only the helper, substituting the confirmed plan ID:
 
-## Professional Experience
-
-## Independent Projects
-
-## Technical Skills
-
-## Publications
-
-## Awards
-
-## References
-```
-
-**For `02-behavioral-profile.md`**, replace the file content with:
-
-```markdown
-# Behavioral Profile
-
-<!-- Run /setup to populate this file -->
-
-## Overview
-
-## Strongest Behavioral Traits
-
-## How I Work Best
-
-## Growth Areas
-
-## Mapping to Job Posting Language
-
-## Management Style Preferences
-
-## Using This in Applications
-```
-
-**For `05-cv-templates.md`**, locate the section that begins with `**Profile statement templates` and extends through the role-specific template blocks. Replace only that section with:
-
-```markdown
-**Profile statement templates:**
-
-<!-- Run /setup to populate role-specific profile statements -->
-```
-
-Leave all other content in `05-cv-templates.md` intact.
-
-**For `07-interview-prep.md`**, locate and remove:
-- The entire `## Ready-Made STAR Examples` section and all numbered STAR examples under it
-- Any `## STAR Candidates (Complete Manually)` section added by `/setup` Path A
-
-Replace with:
-
-```markdown
-## Ready-Made STAR Examples
-
-<!-- Run /setup to populate STAR examples from your actual experience -->
+```text
+python tools/reset_personal_data.py --scope <scope> --execute --confirmation RESET --plan <plan_id> --json
 ```
 
-Leave all other content in `07-interview-prep.md` intact (STAR format explanation, tough questions, questions to ask interviewers, phone/video tips, follow-up etiquette, roleplay guidelines).
+The helper recomputes the complete plan before changing anything and aborts if a
+file appeared, disappeared, or changed after preview. It descriptor-walks each
+target's parent chain on POSIX and holds plus identity-checks the chain on Windows,
+failing closed if a symlink, junction, or parent replacement is observed. It uses
+atomic profile writes and individual file deletion without shell commands,
+wildcard deletion, or recursive directory removal. Never bypass a plan-mismatch
+error.
 
-### Documents reset
+## Step 4: Verify and report
 
-For each non-empty document subfolder, delete all files within it using Bash `rm`. Do not delete the folder itself, and do not delete `documents/README.md`.
+Use the helper's verified result. Report:
 
-```bash
-rm -f documents/cv/*
-rm -f documents/linkedin/*
-rm -f documents/diplomas/*
-rm -f documents/references/*
-rm -rf documents/applications/*/
-```
+- each reset or deleted path;
+- preserved framework files;
+- targets that disappeared or changed between preview and execution;
+- any residual personal-data target that could not be cleared.
 
----
-
-## Step 4: Confirm What Was Done and Next Steps
-
-After the reset is complete, report:
-
-```
-## Reset complete
-
-### Cleared
-[List each file/folder that was actually modified or cleared]
-
-### Unchanged
-[List anything that was already empty or was intentionally preserved]
-```
-
-Then tell the user what to do next based on what was reset:
-
-**If profile was reset:**
-> Your candidate profile is now blank. Run `/setup` to repopulate it. The command auto-detects any files in your `documents/` folder and offers to read from there; otherwise it walks you through a CV import or interactive interview.
-
-**If documents were reset:**
-> The `documents/` folder is now empty. Add your career documents and run `/setup` to populate your profile. See `documents/README.md` for instructions on what to put where.
-
-**If both were reset:**
-> Both your profile files and documents folder are now empty. Add documents to `documents/` (or skip and use the CV import / interview path), then run `/setup`.
+Do not say the reset is complete while a selected target remains. For `all`,
+explicitly verify `profile`, `documents`, `generated`, and `state` independently.
+Remind the user that generated outputs outside the repository, model-provider
+logs, Git history, remote repositories, email, Notion, and other external
+systems are outside this local purge and must be managed separately.

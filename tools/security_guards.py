@@ -44,20 +44,33 @@ ALLOWED_PERMISSIONS = {
 # Personal-data ignore rules that must never disappear from .gitignore.
 REQUIRED_IGNORE_RULES = [
     "salary_data.json",
-    # Depth-independent: the job-scraper skill resolves `job_scraper/` relative
-    # to its own directory, so the state file lands under .claude/skills/... and
-    # a repo-rooted rule silently fails to match it.
+    # Canonical scraper state is repository-rooted.
+    "/job_scraper/seen_jobs.json",
+    "/job_scraper/notion_sync.json",
+    "/job_scraper/*.md",
+    # Existing forks may still carry state in the former nested location.
     "**/job_scraper/seen_jobs.json",
+    "**/job_scraper/notion_sync.json",
+    "**/job_scraper/*.md",
+    "*_BehavioralReport.pdf",
+    "linkedin_Profile.pdf",
     "cv/main_*.tex",
     "!cv/main_example.tex",
+    "cv/*.txt",
     "cover_letters/cover_*.tex",
+    "cover_letters/Cover_*.tex",
     "documents/cv/**",
     "documents/linkedin/**",
     "documents/diplomas/**",
     "documents/references/**",
+    "documents/private/**",
     "documents/applications/**",
+    "documents/postings/**",
     "documents/interview/**",
     "job_search_tracker.csv",
+    "gmail_sync/",
+    "reports/",
+    "upskill/*.md",
 ]
 
 # Negation (re-include) rules the template legitimately ships. .gitignore is

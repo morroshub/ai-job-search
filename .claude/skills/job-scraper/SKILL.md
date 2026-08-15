@@ -36,6 +36,8 @@ Optional arguments:
 
 ## Execution Steps
 
+All `job_scraper/...` state paths below are relative to the repository root.
+
 ### Step 0: Load State
 
 1. Read `job_scraper/seen_jobs.json` (create if missing - start with `{"seen": {}}`)
