@@ -8,6 +8,7 @@ For the Alquimia community tool, clone the public fork and run the Bun bootstrap
 
 ```bash
 git clone https://github.com/morroshub/ai-job-search.git ai-job-search
+git -C ai-job-search remote remove origin
 bun ai-job-search/tools/bootstrap.ts
 cd ai-job-search
 hermes
@@ -23,6 +24,16 @@ approved reusable application answers in
 directory is ignored by Git. Claude Code remains fully supported by the setup
 path documented below.
 
+Removing `origin` before onboarding is a privacy boundary, not cleanup. `/setup`
+personalizes files that are tracked in the public template; `.gitignore` cannot
+protect changes to an already tracked file. Those tracked template files become personal,
+so do not reconnect this workspace to a public remote.
+
+Files remain on your filesystem, but filenames and content read by Hermes, Claude
+Code, or another agent may be sent to its configured model provider. Portal search
+terms and locations are sent only to individual sources you explicitly enable.
+`/setup` asks for these choices before it inventories documents or activates portals.
+
 ## 1. Prerequisites
 
 ### Claude Code
@@ -37,7 +48,8 @@ You'll need an Anthropic API key or a Claude Pro/Team subscription. See the [Cla
 
 ### Python
 
-Python 3.10+ is required for the salary lookup tool. Check with:
+Python 3.10+ is required for the offline inbox, salary lookup, and portable
+personal-data reset tools. Check with:
 
 ```bash
 python3 --version
@@ -172,14 +184,16 @@ Push-Location $SmokeDir; xelatex -interaction=nonstopmode -halt-on-error cover_s
 
 If `pdftotext` is missing, `/apply` skips the mechanical check with a warning and falls back to a visual keyword review — everything else works normally.
 
-## 2. Fork and clone
+## 2. Create a local workspace
 
 ```bash
-gh repo fork MadsLorentzen/ai-job-search --clone
+git clone https://github.com/morroshub/ai-job-search.git ai-job-search
+git -C ai-job-search remote remove origin
 cd ai-job-search
 ```
 
-Or manually: fork on GitHub, then clone your fork.
+If you intentionally use a fork, verify its private visibility before collecting
+personal data. Never assume a fork is private.
 
 ## 3. Install job search CLI dependencies
 Run these from the repository root.
@@ -190,7 +204,7 @@ Run these from the repository root.
 $tools = @("jobbank-search", "jobdanmark-search", "jobindex-search", "jobnet-search", "linkedin-search", "freehire-search")
 foreach ($tool in $tools) {
   Push-Location ".agents/skills/$tool/cli"
-  bun install
+  bun install --frozen-lockfile
   Pop-Location
 }
 ```
@@ -198,11 +212,11 @@ foreach ($tool in $tools) {
 - Bash / zsh / Git Bash:
 ```bash
 for tool in jobbank-search jobdanmark-search jobindex-search jobnet-search linkedin-search freehire-search; do
-  (cd .agents/skills/$tool/cli && bun install)
+  (cd .agents/skills/$tool/cli && bun install --frozen-lockfile)
 done
 ```
 
-For `linkedin-search` and `freehire-search` the install is optional: both have zero runtime dependencies and run with plain `bun`; `bun install` only pulls TypeScript dev types.
+For `linkedin-search` and `freehire-search` the install is optional: both have zero runtime dependencies and run with plain `bun`; `bun install --frozen-lockfile` only pulls TypeScript dev types.
 
 If you're outside Denmark, you can generate an equivalent search skill for your local job board with `/add-portal` — it scaffolds the same CLI structure for any public portal and test-runs a live query before registering. See the "Job search tools" section in the README.
 
@@ -219,6 +233,11 @@ Then run the onboarding:
 ```
 /setup
 ```
+
+Before reading a filename or document, onboarding discloses model-provider and
+network boundaries, checks for a public Git remote, and requests explicit consent.
+Every shipped live portal is disabled until the user opts in. LinkedIn requires a
+separate acknowledgement of its Terms-of-Service warning.
 
 Claude will offer three paths:
 
@@ -311,7 +330,12 @@ Upstream keeps improving the methodology files your fork has personalized, so pl
 
 **Prefer releases over raw `master`.** Tagged [releases](../../releases) are vetted checkpoints, each described in [CHANGELOG.md](CHANGELOG.md). Updating to a tag pulls a stable, documented state instead of whatever `master` happens to be mid-review. Fetch tags with `git fetch upstream --tags` and merge a release (for example `git merge v1.0.0`) when you want stability; pull `master` directly only when you specifically want the latest unreleased changes. The steps below apply either way - substitute the release tag for `upstream/master` where you see it.
 
-1. **Commit your personalization to your fork.** `/setup` edits CLAUDE.md and the profile skill files in place — those edits are *yours*, and your fork is private working space, so commit them. The genuinely sensitive files (tracker, salary data, `documents/`, application archives) are gitignored and never enter git either way. An uncommitted working tree is the most common reason `git pull` refuses to merge at all (`Your local changes ... would be overwritten`).
+1. **Do not commit personalization to a public repository.** `/setup` edits
+   `CLAUDE.md`, profile skill files, search queries, and the stock CV in place.
+   `.gitignore` does not protect those tracked files. The Alquimia/local-workspace
+   path deliberately removes `origin`; keep personal changes local. Advanced users
+   who maintain a fork must verify it is private and review staged content before
+   every commit.
 2. **Preview what changed before pulling:**
    ```bash
    git fetch upstream    # or origin, if you cloned the template directly
@@ -326,7 +350,7 @@ Upstream keeps improving the methodology files your fork has personalized, so pl
 This is expected if you haven't set up salary benchmarking. The `/apply` workflow skips this step automatically.
 
 ### Job search CLI tools not working
-Make sure Bun is installed and you ran `bun install` in each CLI directory. The tools require network access to fetch job listings.
+Make sure Bun is installed and you ran `bun install --frozen-lockfile` in each CLI directory. The tools require network access to fetch job listings.
 
 ### LaTeX compilation errors
 - CV: uses `lualatex` (pdflatex often fails on modern MiKTeX with `fontawesome5` font-expansion errors; lualatex handles the same sources cleanly)

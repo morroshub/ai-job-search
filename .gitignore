@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-bun.lock
 
 # Python
 __pycache__/
@@ -24,6 +23,10 @@ salary_data.json
 /job_scraper/seen_jobs.json
 /job_scraper/notion_sync.json
 /job_scraper/*.md
+# Keep legacy nested state ignored during upgrades from pre-canonical layouts.
+**/job_scraper/seen_jobs.json
+**/job_scraper/notion_sync.json
+**/job_scraper/*.md
 *_BehavioralReport.pdf
 linkedin_Profile.pdf
 

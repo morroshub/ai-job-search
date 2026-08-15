@@ -78,6 +78,8 @@ class GenerateInboxContract(unittest.TestCase):
         self.assertIn('id="filter-verdict"', html)
         self.assertIn("localStorage", html)
         self.assertIn("Open posting", html)
+        self.assertNotIn(str(self.root), html)
+        self.assertIn("job_scraper/seen_jobs.json", html)
 
     def test_escapes_embedded_script_data_and_rejects_unsafe_urls(self):
         generator = self.import_generator()

@@ -1,13 +1,13 @@
 ---
 name: job-search
-description: Adapter for the repository's canonical job-search workflows. Use for /job-search setup, scrape, rank, inbox, apply, assisted-apply, interview, outcome, expand, upskill, html-report, add-portal, or add-template requests.
+description: Adapter for every canonical /job-search workflow; exhaustive routes are listed below.
 ---
 
 # Job Search Adapter
 
 Route `/job-search <command>` to the canonical document below and follow that document rather than duplicating its workflow:
 
-- `setup`, `rank`, `inbox`, `apply <URL or description>`, `assisted-apply <URL>`, `interview`, `outcome`, `expand`, `html-report`, `add-portal`, `add-template`: read `.claude/commands/<command>.md`.
+- `setup`, `reset`, `rank`, `inbox`, `apply <URL or description>`, `assisted-apply <URL>`, `interview`, `outcome`, `expand`, `html-report`, `gmail-sync`, `notion-sync`, `add-portal`, `add-template`: read `.claude/commands/<command>.md`.
 - `scrape`: read `.claude/skills/job-scraper/SKILL.md`.
 - `upskill`: read `.claude/skills/upskill/SKILL.md`.
 

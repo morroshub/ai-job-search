@@ -6,11 +6,59 @@ There are three paths into setup. Step 0 picks the right one; all three converge
 
 ---
 
+## Step -1: Privacy and network consent
+
+Run this gate on every invocation, including `--section` updates. **Do not scan**
+`documents/`, list filenames, read a CV, inspect profile files, or contact any
+portal source before the user gives explicit consent.
+
+Explain these boundaries in plain language:
+
+- Files remain on the user's filesystem, but any filename or content the active
+  agent reads may be sent to its configured model provider for processing. This
+  repository cannot guarantee local-only inference.
+- `/setup` personalizes tracked template files. Those tracked template files become personal
+  after setup. A workspace with a public Git remote could publish that data.
+- Portal queries send search terms and location preferences to each selected
+  third-party portal source. Every shipped portal starts disabled.
+- Notion, Gmail, messaging, and other integrations have separate disclosure and
+  authorization requirements; setup does not enable them automatically.
+
+List every Git remote without opening any profile or document. No remote is the
+safe default. For a GitHub remote, verify visibility with an authenticated command
+such as `gh repo view OWNER/REPO --json visibility`; for another host, use its
+authenticated CLI or API equivalent. Continue only when every remote is positively
+reported `PRIVATE`. If visibility cannot be verified, treat the remote as public
+and stop before collecting personal data. Ask the user to remove every remote
+(`git remote remove <name>`), prove private visibility, or cancel. Never accept a
+claim that a fork is private without the authenticated visibility result.
+
+Then request explicit choices:
+
+1. **Model-processing acknowledgement:** require the user to acknowledge that
+   messages and any agent-read content may be processed by the configured model
+   provider. If they decline, stop setup; interview mode is not a local-only bypass.
+2. **Document-ingestion consent:** default `no`. `yes` permits inventorying and
+   reading the selected local documents; `no` means do not inspect even filenames.
+   Do not treat continuing the conversation as consent.
+3. **Portal consent:** default `none`. Show every installed portal with its host
+   and purpose. Enable only the portal sources the user names.
+4. **LinkedIn Terms acknowledgement:** separate from general portal consent.
+   Keep LinkedIn disabled unless the user explicitly acknowledges its automated
+   access warning and Terms of Service risk.
+5. **Optional integrations:** default `none`; do not configure or contact them here.
+
+Record the choices in the setup summary. If document-ingestion consent is denied,
+do not inspect any existing document or profile filename and offer interview
+mode with a reminder that answers typed into chat still go to the model provider.
+
+---
+
 ## Step 0: Welcome & Choose Path
 
 If `$ARGUMENTS` contains `--section <name>`, skip directly to that section in Path C for an update-only flow. Do not run the path-selection prompt below.
 
-Otherwise, before greeting the user, scan the `documents/` folder. Use Glob with `documents/**/*` and count files per subfolder (`cv/`, `linkedin/`, `diplomas/`, `references/`, `applications/`).
+Otherwise, after Step -1 authorizes document access, scan the `documents/` folder. Use Glob with `documents/**/*` and count files per subfolder (`cv/`, `linkedin/`, `diplomas/`, `references/`, `applications/`). If consent was denied, do not run Glob and present Path C only.
 
 Then welcome the user with a single message that lists three paths. The wording changes based on what was found.
 
@@ -313,7 +361,7 @@ Ask about:
 - **Key skills as search terms:** "Which of your skills are most likely to appear in job postings?" Pick 3-5 that are distinctive and searchable.
 - **Target companies (optional):** "Are there specific companies you'd like to monitor for openings?"
 - **Geographic scope:** "Which cities or regions should I search in? How far are you willing to commute?" Use this to define the location filter tiers (ideal, acceptable, borderline, too far).
-- **Job portals:** "The framework ships country-agnostic search CLIs (`linkedin-search`, `freehire-search`) plus Danish portal demos (Jobindex, Jobbank, Jobdanmark, Jobnet). `/scrape` auto-discovers whatever portal skills are installed under `.agents/skills/`. Which of these fit your market, and do you use other job boards?" If the user needs a local board that is not shipped, guide them to `/add-portal` (market-specific skills live in their fork). WebSearch/`site:` queries remain the fallback for portals without a CLI skill.
+- **Job portals:** "The framework ships country-agnostic search CLIs (`linkedin-search`, `freehire-search`) plus Danish portal demos (Jobindex, Jobbank, Jobdanmark, Jobnet). All are disabled by default. Which individual sources do you consent to contact?" Keep every unselected skill at `enabled: false`; change only explicitly selected sources to `enabled: true`. LinkedIn additionally requires the separate Terms acknowledgement from Step -1. If the user needs a local board that is not shipped, guide them to `/add-portal`. WebSearch/`site:` queries also require explicit network-source consent; they are not an automatic fallback.
 - **CV language:** "Should your CVs be written in English (the default, accepted in most markets), or in your market's language?" Record the answer as a `CV language: <language>` line in CLAUDE.md's Identity section. Cover letters always match each posting's language automatically; this setting governs the CV only. If the user is unsure, keep English and note they can re-run `/setup --section search` to change it.
 
 **Important:** Also suggest role types the user may not have considered, based on their skill profile. For example:
@@ -385,7 +433,7 @@ Present a summary:
 > - `.claude/skills/job-scraper/search-queries.md` - Job search queries for `/scrape`
 >
 > **Try it out:**
-> - Run `/scrape` to search for matching jobs right now
+> - If you enabled at least one portal source, run `/scrape` to search for matching jobs; otherwise re-run `/setup --section search` when you are ready to opt in
 > - Run `/apply` with a job posting URL to see the full application workflow
 > - Run `/setup --section search` later to update your search queries as your priorities evolve
 

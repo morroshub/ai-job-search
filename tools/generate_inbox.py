@@ -102,7 +102,7 @@ def build_html(
 ) -> str:
     generated = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     payload = json_for_script(jobs)
-    source = html.escape(str(state_path), quote=True)
+    source = html.escape(f"job_scraper/{state_path.name}", quote=True)
 
     document = """<!doctype html>
 <html lang="en">

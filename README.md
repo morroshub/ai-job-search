@@ -4,7 +4,7 @@
 
 # AI Job Search
 
-*The job search that runs on your machine.*
+*A transparent, human-controlled workflow for AI-assisted job search.*
 
 <p align="center">
   <a href="https://trendshift.io/repositories/43622?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-43622" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/43622/daily" alt="MadsLorentzen%2Fai-job-search | Trendshift" width="250" height="55"/></a>
@@ -12,7 +12,12 @@
 
 [![CI](https://github.com/MadsLorentzen/ai-job-search/actions/workflows/ci.yml/badge.svg)](https://github.com/MadsLorentzen/ai-job-search/actions/workflows/ci.yml)
 
-An AI-powered job application framework built on [Claude Code](https://claude.com/claude-code), with a portable adapter for [Hermes Agent](https://hermes-agent.nousresearch.com/docs/). Fork it, fill in your profile, and let your agent evaluate job postings, tailor your CV, write cover letters, and prepare you for interviews.
+An AI-powered job application framework built on [Claude Code](https://claude.com/claude-code), with a portable adapter for [Hermes Agent](https://hermes-agent.nousresearch.com/docs/). Create a local workspace, fill in your profile, and let your agent evaluate job postings, tailor your CV, write cover letters, and prepare you for interviews.
+
+> **Privacy boundary:** files stay in your workspace, but filenames and content read by
+> an agent may be sent to its configured model provider. Portal queries send search
+> terms and locations to the individual sources you enable. `/setup` discloses these
+> boundaries and requires explicit choices before reading documents or enabling sources.
 
 > Note: This is an independent open-source project and is not affiliated with, endorsed by, sponsored by, or maintained by Anthropic. Anthropic and Claude Code are referenced only to describe the toolchain this workflow uses.
 >
@@ -62,9 +67,9 @@ The framework encodes career guidance best practices, including structured evalu
 ## Prerequisites
 
 - [Hermes Agent](https://hermes-agent.nousresearch.com/docs/) or [Claude Code](https://claude.com/claude-code). Hermes users invoke the portable `/job-search` adapter; Claude Code users keep the original slash commands. Using another agent tool? Start at [`AGENTS.md`](AGENTS.md).
-- Python 3.10+
-- [Bun](https://bun.sh) (for job search CLI tools)
-- LaTeX distribution with `lualatex` and `xelatex`: [TeX Live](https://tug.org/texlive/), [MacTeX](https://tug.org/mactex/), [TinyTeX](https://yihui.org/tinytex/), or [MiKTeX](https://miktex.org/). The CV compiles with `lualatex` (pdflatex often fails on modern MiKTeX installs with `fontawesome5` font-expansion errors); the cover letter compiles with `xelatex` because `cover.cls` requires `fontspec`. If using a minimal TeX install such as TinyTeX or BasicTeX, install the extra packages listed in [SETUP.md](SETUP.md#minimal-tex-install-tinytexbasictex).
+- [Bun](https://bun.sh) for the bootstrap and optional job portal CLIs.
+- Python 3.10+ for `/inbox`, `/reset`, salary tooling, and repository tests. Other core search, ranking, and application workflows can run without Python.
+- Optional until document generation: a LaTeX distribution with `lualatex` and `xelatex`: [TeX Live](https://tug.org/texlive/), [MacTeX](https://tug.org/mactex/), [TinyTeX](https://yihui.org/tinytex/), or [MiKTeX](https://miktex.org/). The CV compiles with `lualatex`; the cover letter compiles with `xelatex`. Minimal installations need the packages listed in [SETUP.md](SETUP.md#minimal-tex-install-tinytexbasictex).
 - Optional: `pdftotext` from [poppler](https://poppler.freedesktop.org/) (macOS: `brew install poppler`, Debian/Ubuntu: `apt install poppler-utils`, Windows: `choco install poppler`) — used by `/apply`'s ATS parseability check on the compiled CV. If missing, the check degrades gracefully to a visual keyword review.
 
 ## Quick start
@@ -76,6 +81,7 @@ public fork and its zero-dependency Bun bootstrap:
 
 ```bash
 git clone https://github.com/morroshub/ai-job-search.git ai-job-search
+git -C ai-job-search remote remove origin
 bun ai-job-search/tools/bootstrap.ts
 cd ai-job-search
 hermes
@@ -83,20 +89,29 @@ hermes
 /job-search setup
 ```
 
-The bootstrap installs only the checked-in portal CLI dependencies. It never
-writes a candidate profile, CV, application answer, scraper record, or tracked
-document. Reusable private form answers belong under
+Removing `origin` is deliberate: `/setup` personalizes tracked framework templates,
+and a public Git remote could expose those changes. The bootstrap installs only the
+checked-in portal CLI dependencies and registers `.agents/skills` in Hermes through
+`skills.external_dirs` when Hermes is available. It never writes candidate data.
+Reusable private form answers belong under
 `documents/private/application-profile.md`; `documents/private/` is gitignored.
+The tracked template files become personal after `/setup`; do not add a public
+remote. Agent providers may receive any content the agent reads.
 
 Claude Code remains supported through the original `/setup`, `/scrape`, and
 `/apply` commands below.
 
-### 1. Fork and clone
+### 1. Create a local workspace
 
 ```bash
-gh repo fork MadsLorentzen/ai-job-search --clone
+git clone https://github.com/morroshub/ai-job-search.git ai-job-search
+git -C ai-job-search remote remove origin
 cd ai-job-search
 ```
+
+If you deliberately maintain your own fork, verify that it is private before
+onboarding. Never assume a fork is private, and never commit candidate data to a
+public repository.
 
 ### 2. Install job search tools
 
@@ -106,7 +121,7 @@ PowerShell:
 $tools = @("jobbank-search", "jobdanmark-search", "jobindex-search", "jobnet-search", "linkedin-search", "freehire-search")
 foreach ($tool in $tools) {
   Push-Location ".agents/skills/$tool/cli"
-  bun install
+  bun install --frozen-lockfile
   Pop-Location
 }
 ```
@@ -115,11 +130,11 @@ Bash / zsh / Git Bash:
 
 ```bash
 for tool in jobbank-search jobdanmark-search jobindex-search jobnet-search linkedin-search freehire-search; do
-  (cd .agents/skills/$tool/cli && bun install)
+  (cd .agents/skills/$tool/cli && bun install --frozen-lockfile)
 done
 ```
 
-For `linkedin-search` and `freehire-search` the install is optional: both have zero runtime dependencies and run with plain `bun`; `bun install` only pulls TypeScript dev types.
+For `linkedin-search` and `freehire-search` the install is optional: both have zero runtime dependencies and run with plain `bun`; `bun install --frozen-lockfile` only pulls TypeScript dev types.
 
 ### 3. Set up your profile
 
@@ -137,7 +152,12 @@ claude
 /scrape
 ```
 
-This searches multiple job portals for positions matching your profile, deduplicates results, and presents them sorted by fit. Pick a match to run `/apply` on it directly — or, when a scrape returns more jobs than you want to eyeball, run `/rank` to batch-score them all against the fit framework and get a ranked shortlist first.
+This searches only the individual job portals you explicitly enabled during
+`/setup`, deduplicates results, and presents them sorted by fit. All shipped
+sources are disabled by default; LinkedIn additionally requires acknowledgement
+of its Terms-of-Service warning. Pick a match to run `/apply` on it directly — or,
+when a scrape returns more jobs than you want to eyeball, run `/rank` to batch-score
+them all against the fit framework and get a ranked shortlist first.
 
 ### 5. Apply to a job
 
@@ -340,9 +360,11 @@ The salary tool works with any salary data you provide (union statistics, Glassd
 To wipe your profile data and start fresh:
 
 ```
-/reset profile    # clears skill files, preserves framework rules
-/reset documents  # deletes files from documents/ folder
-/reset all        # both
+/reset profile    # clears candidate facts/preferences; preserves framework rules
+/reset documents  # deletes user-provided source/archive documents
+/reset generated  # deletes generated CVs, letters, reports, and learning plans
+/reset state      # deletes tracker, scraper, salary, Gmail, and Notion state
+/reset all        # previews and performs all four scopes
 ```
 
 `/reset` shows exactly what will be deleted and requires you to type `RESET` to confirm. Nothing is deleted until you do.
